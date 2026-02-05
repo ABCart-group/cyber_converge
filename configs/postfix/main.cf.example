@@ -1,0 +1,112 @@
+# Cyber Converge - Postfix Configuration for Email Alerts
+# File: /etc/postfix/main.cf
+# 
+# This configuration enables Wazuh to send email alerts via Gmail SMTP
+# Replace placeholders with your actual email credentials
+
+# Basic Postfix Configuration
+smtpd_banner = $myhostname ESMTP $mail_name (Ubuntu)
+biff = no
+append_dot_mydomain = no
+readme_directory = no
+
+# TLS parameters
+smtpd_tls_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
+smtpd_tls_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+smtpd_use_tls=yes
+smtpd_tls_session_cache_database = btree:${data_directory}/smtpd_scache
+smtp_tls_session_cache_database = btree:${data_directory}/smtp_scache
+
+# Network settings
+myhostname = cyber-converge.local
+alias_maps = hash:/etc/aliases
+alias_database = hash:/etc/aliases
+mydestination = $myhostname, localhost.$mydomain, localhost
+mynetworks = 127.0.0.0/8 [::ffff:127.0.0.0]/104 [::1]/128
+mailbox_size_limit = 0
+recipient_delimiter = +
+inet_interfaces = loopback-only
+inet_protocols = all
+
+# ============================================
+# Gmail SMTP Relay Configuration
+# ============================================
+
+# Gmail SMTP server and port
+relayhost = [smtp.gmail.com]:587
+
+# Enable SASL authentication
+smtp_sasl_auth_enable = yes
+smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd
+smtp_sasl_security_options = noanonymous
+
+# Enable TLS encryption
+smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+smtp_use_tls = yes
+
+# Optional: Enable TLS encryption for incoming connections
+smtpd_tls_security_level = may
+
+# Optional: Disable TLS certificate verification (not recommended for production)
+# smtp_tls_security_level = encrypt
+# smtp_tls_verify_cert_match = no
+
+# ============================================
+# Additional Security Settings
+# ============================================
+
+# Disable local delivery (we're only sending, not receiving)
+local_recipient_maps =
+
+# Message size limit (10MB)
+message_size_limit = 10240000
+
+# ============================================
+# SETUP INSTRUCTIONS
+# ============================================
+#
+# 1. Create the password file:
+#    sudo sh -c 'echo "[smtp.gmail.com]:587 YOUR_EMAIL@gmail.com:YOUR_APP_PASSWORD" > /etc/postfix/sasl_passwd'
+#
+# 2. Generate the hash database:
+#    sudo postmap /etc/postfix/sasl_passwd
+#
+# 3. Secure the password files:
+#    sudo chmod 600 /etc/postfix/sasl_passwd /etc/postfix/sasl_passwd.db
+#    sudo chown root:root /etc/postfix/sasl_passwd /etc/postfix/sasl_passwd.db
+#
+# 4. Restart Postfix:
+#    sudo systemctl restart postfix
+#
+# 5. Test email delivery:
+#    echo "Test email from Cyber Converge" | mail -s "Test Alert" your-email@example.com
+#
+# ============================================
+# GMAIL APP PASSWORD
+# ============================================
+#
+# For Gmail, you MUST use an App Password, not your regular Gmail password:
+# 1. Go to https://myaccount.google.com/security
+# 2. Enable 2-Step Verification if not already enabled
+# 3. Go to "App passwords" section
+# 4. Generate a new app password for "Mail"
+# 5. Use this 16-character password in the sasl_passwd file
+#
+# ============================================
+# ALTERNATIVE SMTP PROVIDERS
+# ============================================
+#
+# For other email providers, update the relayhost:
+#
+# Outlook/Hotmail:
+#   relayhost = [smtp.office365.com]:587
+#
+# Yahoo:
+#   relayhost = [smtp.mail.yahoo.com]:587
+#
+# SendGrid:
+#   relayhost = [smtp.sendgrid.net]:587
+#
+# Custom SMTP:
+#   relayhost = [smtp.yourdomain.com]:587
+#

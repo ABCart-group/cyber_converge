@@ -1,0 +1,263 @@
+# Cyber Converge - Suricata Configuration Example
+# File: /etc/suricata/suricata.yaml
+#
+# This is a partial configuration showing the key sections
+# For full configuration, refer to the default suricata.yaml
+
+# ============================================
+# NETWORK INTERFACE CONFIGURATION
+# ============================================
+
+# Network interfaces to monitor
+# Replace 'eth0' with your actual network interface
+af-packet:
+  - interface: eth0
+    threads: auto
+    cluster-id: 99
+    cluster-type: cluster_flow
+    defrag: yes
+    use-mmap: yes
+    tpacket-v3: yes
+
+# ============================================
+# DETECTION ENGINE
+# ============================================
+
+# Enable packet capture
+pcap:
+  - interface: eth0
+
+# Maximum packet size
+max-pending-packets: 1024
+
+# ============================================
+# OUTPUTS CONFIGURATION
+# ============================================
+
+# EVE JSON output - REQUIRED for Wazuh integration
+outputs:
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      
+      # Types of events to log
+      types:
+        - alert:
+            # Payload printable format (hex or printable)
+            payload: yes
+            payload-printable: yes
+            packet: yes
+            metadata: yes
+            http-body: yes
+            http-body-printable: yes
+            
+        - anomaly:
+            enabled: yes
+            
+        - http:
+            enabled: yes
+            extended: yes
+            
+        - dns:
+            enabled: yes
+            query: yes
+            answer: yes
+            
+        - tls:
+            enabled: yes
+            extended: yes
+            
+        - files:
+            enabled: yes
+            force-magic: yes
+            
+        - ssh:
+            enabled: yes
+            
+        - stats:
+            enabled: yes
+            totals: yes
+            threads: yes
+            deltas: yes
+            
+        - flow:
+            enabled: no
+
+# Fast log (alerts in single line format)
+  - fast:
+      enabled: yes
+      filename: fast.log
+      append: yes
+
+# ============================================
+# RULE FILES
+# ============================================
+
+# Default rule files location
+default-rule-path: /etc/suricata/rules
+
+# Rule files to load
+rule-files:
+  - suricata.rules
+  - custom-rules.rules  # Our custom 85 rules
+
+# ============================================
+# CLASSIFICATION AND REFERENCE CONFIG
+# ============================================
+
+classification-file: /etc/suricata/classification.config
+reference-config-file: /etc/suricata/reference.config
+
+# ============================================
+# THRESHOLDING
+# ============================================
+
+# Threshold configuration
+threshold-file: /etc/suricata/threshold.config
+
+# ============================================
+# LOGGING
+# ============================================
+
+# Logging configuration
+logging:
+  default-log-level: notice
+  default-output-filter:
+  
+  outputs:
+    - console:
+        enabled: yes
+        
+    - file:
+        enabled: yes
+        level: info
+        filename: /var/log/suricata/suricata.log
+        
+    - syslog:
+        enabled: no
+        facility: local5
+        format: "[%i] <%d> -- "
+
+# ============================================
+# PERFORMANCE TUNING
+# ============================================
+
+# Threading configuration
+threading:
+  set-cpu-affinity: no
+  cpu-affinity:
+    - management-cpu-set:
+        cpu: [ 0 ]
+    - receive-cpu-set:
+        cpu: [ 0 ]
+    - worker-cpu-set:
+        cpu: [ "all" ]
+        mode: "exclusive"
+        prio:
+          low: [ 0 ]
+          medium: [ "1-2" ]
+          high: [ 3 ]
+          default: "medium"
+
+# Detection engine settings
+detect:
+  profile: medium
+  custom-values:
+    toclient-groups: 3
+    toserver-groups: 25
+  
+  sgh-mpm-context: auto
+  inspection-recursion-limit: 3000
+
+# Stream configuration
+stream:
+  memcap: 64mb
+  checksum-validation: yes
+  inline: auto
+  reassembly:
+    memcap: 256mb
+    depth: 1mb
+    toserver-chunk-size: 2560
+    toclient-chunk-size: 2560
+    randomize-chunk-size: yes
+
+# Host table configuration
+host:
+  hash-size: 4096
+  prealloc: 1000
+  memcap: 32mb
+
+# Flow configuration
+flow:
+  memcap: 128mb
+  hash-size: 65536
+  prealloc: 10000
+  emergency-recovery: 30
+
+# Defrag configuration
+defrag:
+  memcap: 32mb
+  hash-size: 65536
+  trackers: 65535
+  max-frags: 65535
+  prealloc: yes
+  timeout: 60
+
+# ============================================
+# APPLICATION LAYER PARSERS
+# ============================================
+
+app-layer:
+  protocols:
+    tls:
+      enabled: yes
+      detection-ports:
+        dp: 443
+    
+    dcerpc:
+      enabled: yes
+    
+    ftp:
+      enabled: yes
+    
+    ssh:
+      enabled: yes
+    
+    smtp:
+      enabled: yes
+    
+    http:
+      enabled: yes
+      memcap: 64mb
+    
+    dns:
+      tcp:
+        enabled: yes
+      udp:
+        enabled: yes
+
+# ============================================
+# SETUP INSTRUCTIONS
+# ============================================
+#
+# 1. Replace 'eth0' with your actual network interface:
+#    ip addr show  # to see available interfaces
+#
+# 2. Ensure custom rules file exists:
+#    sudo cp custom-rules.rules /etc/suricata/rules/
+#
+# 3. Test configuration:
+#    sudo suricata -T -c /etc/suricata/suricata.yaml
+#
+# 4. Update rule sets:
+#    sudo suricata-update
+#
+# 5. Start Suricata:
+#    sudo systemctl start suricata
+#    sudo systemctl enable suricata
+#
+# 6. Verify it's running:
+#    sudo systemctl status suricata
+#    sudo tail -f /var/log/suricata/eve.json
+#

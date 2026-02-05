@@ -1,0 +1,303 @@
+# Cyber Converge - Custom Suricata Rules
+# Total: 85 Detection Rules
+# Author: Md. Alif
+# Project: SIEM Integration with IDS for Comprehensive Security Monitoring
+
+# ========================
+# PORT SCAN DETECTION RULES
+# ========================
+
+# Aggressive horizontal port scan detection 
+alert tcp any any -> $HOME_NET any (msg:" Alert: Aggressive Horizontal Port Scan"; flags:S; threshold: type both, track by_src, count 50, seconds 30; sid:1000001; rev:2; classtype:attempted-recon; priority:2;)
+
+# Vertical port scan (multiple ports on single host) 
+alert tcp any any -> $HOME_NET any (msg:" Alert: Vertical Port Scan - Target Recon"; flags:S; threshold: type both, track by_dst, count 30, seconds 45; sid:1000002; rev:2; classtype:attempted-recon; priority:2;)
+
+# Stealth scan detection 
+alert tcp any any -> $HOME_NET any (msg:" Alert: Stealth SYN Scan Detected"; flags:S; flow:stateless; threshold: type both, track by_src, count 50, seconds 20; sid:1000003; rev:2; classtype:attempted-recon; priority:2;)
+
+# NULL scan detection 
+alert tcp any any -> $HOME_NET any (msg:" Alert: NULL Scan Detected"; flags:0; flow:stateless; threshold: type both, track by_src, count 10, seconds 20; sid:1000004; rev:2; classtype:attempted-recon; priority:2;)
+
+# FIN scan detection
+alert tcp any any -> $HOME_NET any (msg:" Alert: FIN Scan Detected"; flags:F; flow:stateless; threshold: type both, track by_src, count 10, seconds 20; sid:1000005; rev:1; classtype:attempted-recon; priority:2;)
+
+# XMAS scan detection
+alert tcp any any -> $HOME_NET any (msg:" Alert: XMAS Scan Detected"; flags:FPU; flow:stateless; threshold: type both, track by_src, count 10, seconds 20; sid:1000006; rev:1; classtype:attempted-recon; priority:2;)
+
+# ACK scan detection
+alert tcp any any -> $HOME_NET any (msg:" Alert: ACK Scan Detected"; flags:A; flow:stateless; threshold: type both, track by_src, count 1000, seconds 10; sid:1000007; rev:1; classtype:attempted-recon; priority:2;)
+
+# ========================
+# BRUTE FORCE ATTACK RULES
+# ========================
+
+# SSH brute force detection 
+alert tcp any any -> $HOME_NET 22 (msg:" Alert: SSH Brute Force Attack Pattern"; flow:to_server,established; content:"SSH-"; depth:4; offset:0; fast_pattern; threshold: type threshold, track by_src, count 15, seconds 120; sid:1000101; rev:2; classtype:attempted-dos; priority:1;)
+
+# FTP brute force detection
+alert tcp any any -> $HOME_NET 21 (msg:" Alert: FTP Brute Force Attempt"; flow:to_server,established; content:"530"; depth:3; nocase; fast_pattern; threshold: type threshold, track by_src, count 5, seconds 120; sid:1000102; rev:2; classtype:attempted-user; priority:1;)
+
+# RDP brute force detection 
+alert tcp any any -> $HOME_NET 3389 (msg:" Alert: RDP Brute Force Attempt"; flow:to_server,established; threshold: type threshold, track by_src, count 15, seconds 120; sid:1000103; rev:1; classtype:attempted-user; priority:1;)
+
+# HTTP authentication brute force
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: HTTP Auth Brute Force"; flow:from_server,established; content:"401"; http_stat_msg; threshold: type threshold, track by_dst, count 10, seconds 60; sid:1000104; rev:2; classtype:attempted-user; priority:1;)
+
+# SMTP brute force detection
+alert tcp any any -> $HOME_NET 25 (msg:" Alert: SMTP Authentication Brute Force"; flow:to_server,established; content:"535"; depth:3; nocase; threshold: type threshold, track by_src, count 8, seconds 120; sid:1000105; rev:1; classtype:attempted-user; priority:1;)
+
+# MySQL brute force detection
+alert tcp any any -> $HOME_NET 3306 (msg:" Alert: MySQL Brute Force Attempt"; flow:to_server,established; content:"Access denied"; nocase; threshold: type threshold, track by_src, count 10, seconds 120; sid:1000106; rev:1; classtype:attempted-user; priority:1;)
+
+# VNC brute force detection
+alert tcp any any -> $HOME_NET 5900 (msg:" Alert: VNC Brute Force Attempt"; flow:to_server,established; threshold: type threshold, track by_src, count 10, seconds 120; sid:1000107; rev:1; classtype:attempted-user; priority:1;)
+
+# ========================
+# WEB APPLICATION ATTACKS
+# ========================
+
+# SQL injection - UNION based
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: SQL Injection - UNION SELECT"; flow:to_server,established; content:"/"; http_uri; pcre:"/union.{1,20}select/i"; fast_pattern; sid:1000201; rev:2; classtype:web-application-attack; priority:1;)
+
+# SQL injection - DROP TABLE
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: SQL Injection - DROP TABLE"; flow:to_server,established; content:"/"; http_uri; pcre:"/drop.{1,20}table/i"; fast_pattern; sid:1000202; rev:2; classtype:web-application-attack; priority:1;)
+
+# SQL injection - OR 1=1 pattern
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: SQL Injection - OR 1=1 Pattern"; flow:to_server,established; content:"/"; http_uri; pcre:"/\\bor\\s+['\\\"]?1['\\\"]?\\s*=\\s*['\\\"]?1['\\\"]?/i"; sid:1000203; rev:1; classtype:web-application-attack; priority:1;)
+
+# SQL injection - Comment sequences
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: SQL Injection - Comment Syntax"; flow:to_server,established; content:"/"; http_uri; pcre:"/(--|#|\\/\\*).{0,50}(select|union|from|where)/i"; sid:1000204; rev:1; classtype:web-application-attack; priority:1;)
+
+# XSS - script tag
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: XSS - Script Tag Injection"; flow:to_server,established; content:"/"; http_uri; pcre:"/<script[^>]*>/i"; fast_pattern; sid:1000205; rev:2; classtype:web-application-attack; priority:1;)
+
+# XSS - event handlers
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: XSS - Event Handler Injection"; flow:to_server,established; content:"/"; http_uri; pcre:"/on(load|error|click|mouse)\\s*=/i"; sid:1000206; rev:1; classtype:web-application-attack; priority:1;)
+
+# XSS - javascript protocol
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: XSS - JavaScript Protocol"; flow:to_server,established; content:"/"; http_uri; content:"javascript:"; nocase; sid:1000207; rev:1; classtype:web-application-attack; priority:1;)
+
+# Directory traversal
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Directory Traversal Attempt"; flow:to_server,established; content:"/"; http_uri; pcre:"/(\\.\\.[\\/\\\\]){2,}/"; fast_pattern; sid:1000208; rev:2; classtype:web-application-attack; priority:1;)
+
+# Local File Inclusion
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Local File Inclusion Attempt"; flow:to_server,established; content:"/"; http_uri; pcre:"/(\\/etc\\/passwd|\\/etc\\/shadow|c:\\\\windows\\\\system32)/i"; sid:1000209; rev:1; classtype:web-application-attack; priority:1;)
+
+# Command injection
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Command Injection - Background Execution"; flow:to_server,established; content:"/"; http_uri; content:"&"; distance:0; within:100; sid:1000210; rev:1; classtype:web-application-attack; priority:1;)
+
+# Common web vulnerability scanners - sqlmap
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Web Scanner - sqlmap"; flow:to_server,established; content:"sqlmap"; nocase; http_user_agent; fast_pattern; sid:1000211; rev:2; classtype:web-application-attack; priority:2;)
+
+# Common web vulnerability scanners - nikto
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Web Scanner - nikto"; flow:to_server,established; content:"nikto"; nocase; http_user_agent; fast_pattern; sid:1000212; rev:2; classtype:web-application-attack; priority:2;)
+
+# Common web vulnerability scanners - Burp Suite
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Web Scanner - Burp Suite"; flow:to_server,established; content:"Burp"; nocase; http_user_agent; sid:1000213; rev:1; classtype:web-application-attack; priority:2;)
+
+# Common web vulnerability scanners - Acunetix
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Web Scanner - Acunetix"; flow:to_server,established; content:"Acunetix"; nocase; http_user_agent; sid:1000214; rev:1; classtype:web-application-attack; priority:2;)
+
+# SQL injection - INSERT statement
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: SQL Injection - INSERT Statement"; flow:to_server,established; content:"/"; http_uri; pcre:"/insert.{1,20}into.{1,20}values/i"; sid:1000215; rev:1; classtype:web-application-attack; priority:1;)
+
+# SQL injection - UPDATE statement
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: SQL Injection - UPDATE Statement"; flow:to_server,established; content:"/"; http_uri; pcre:"/update.{1,30}set/i"; sid:1000216; rev:1; classtype:web-application-attack; priority:1;)
+
+# SQL injection - Stacked queries
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: SQL Injection - Stacked Queries"; flow:to_server,established; content:"/"; http_uri; pcre:"/\\\\;\\\\s*[A-Za-z0-9]{0,10}(select|insert|update|delete|drop)/i"; sid:1000217; rev:1; classtype:web-application-attack; priority:1;)
+
+# Remote File Inclusion
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Remote File Inclusion Attempt"; flow:to_server,established; content:"/"; http_uri; pcre:"/=(https?|ftp):\\/\\//i"; sid:1000218; rev:1; classtype:web-application-attack; priority:1;)
+
+# XML External Entity attack
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: XXE Attack Attempt"; flow:to_server,established; content:"<!ENTITY"; nocase; content:"SYSTEM"; nocase; distance:0; within:100; sid:1000219; rev:1; classtype:web-application-attack; priority:1;)
+
+# Server-Side Template Injection
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Server-Side Template Injection"; flow:to_server,established; content:"/"; http_uri; pcre:"/\\{\\{.{1,50}\\}\\}|\\$\\{.{1,50}\\}/"; sid:1000220; rev:1; classtype:web-application-attack; priority:1;)
+
+# LDAP injection
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: LDAP Injection Attempt"; flow:to_server,established; content:"/"; http_uri; pcre:"/[\\(\\)\\*\\|&]/"; content:"="; distance:0; within:50; sid:1000221; rev:1; classtype:web-application-attack; priority:1;)
+
+# Common web vulnerability scanners - OWASP ZAP
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Web Scanner - OWASP ZAP"; flow:to_server,established; content:"OWASP"; nocase; http_user_agent; content:"ZAP"; nocase; distance:0; within:20; sid:1000222; rev:1; classtype:web-application-attack; priority:2;)
+
+# ========================
+# MALWARE & BOTNET DETECTION
+# ========================
+
+# Suspicious executable download
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Suspicious Executable Download"; flow:established,from_server; content:"MZ"; depth:2; content:"This program"; distance:0; within:100; sid:1000301; rev:2; classtype:trojan-activity; priority:2;)
+
+# Known malware user agents
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Known Malware User Agent"; flow:to_server,established; content:"WinHttp"; http_user_agent; pcre:"/^WinHttp\\.WinHttpRequest/"; sid:1000302; rev:1; classtype:trojan-activity; priority:1;)
+
+# Cryptocurrency mining pool detection
+alert tcp any any -> any any (msg:" Alert: Crypto Mining Pool Connection"; flow:established; content:"stratum"; nocase; content:"mining"; nocase; distance:0; within:100; sid:1000303; rev:2; classtype:policy-violation; priority:2;)
+
+# Suspicious IRC bot traffic
+alert tcp any any -> any 6667 (msg:" Alert: Suspicious IRC Bot Command"; flow:to_server,established; content:"PRIVMSG"; nocase; content:".download"; distance:0; within:50; sid:1000304; rev:1; classtype:trojan-activity; priority:1;)
+
+# Ransomware file extension change pattern
+alert tcp $HOME_NET any -> any $HTTP_PORTS (msg:" Alert: Suspicious Ransomware Extension Pattern"; flow:to_server,established; content:".encrypted"; http_uri; sid:1000305; rev:1; classtype:trojan-activity; priority:1;)
+
+# Suspicious DLL download
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Suspicious DLL Download"; flow:established,from_server; content:".dll"; content:"MZ"; depth:2; sid:1000306; rev:1; classtype:trojan-activity; priority:2;)
+
+# Backdoor beacon pattern
+alert tcp $HOME_NET any -> any any (msg:" Alert: Suspicious Periodic Beacon Traffic"; flow:established; tls.sni; threshold: type both, track by_src, count 10, seconds 300; sid:1000307; rev:5; classtype:trojan-activity; priority:2; pcre:"!/(ads\\.mozilla\\.org|config\\.edge\\.microsoft\\.com|urban-vpn\\.com)/";)
+
+# Suspicious Python script download
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Suspicious Python Script Download"; flow:established,from_server; content:".py"; content:"import socket"; nocase; sid:1000308; rev:1; classtype:trojan-activity; priority:2;)
+
+# ========================
+# DATA EXFILTRATION DETECTION
+# ========================
+
+# DNS tunneling - long subdomain
+alert udp any any -> any 53 (msg:" Alert: Suspicious DNS Tunneling Pattern"; content:"|01 00 00 01 00 00 00 00 00 00|"; depth:10; dns_query; pcre:"/^[a-zA-Z0-9]{30,}\\./"; sid:1000401; rev:3; classtype:bad-unknown; priority:1;)
+
+# DNS high query rate
+alert udp any any -> any 53 (msg:" Alert: Abnormal DNS Query Rate"; threshold: type both, track by_src, count 50, seconds 10; sid:1000402; rev:1; classtype:bad-unknown; priority:2;)
+
+# ICMP tunneling detection
+alert icmp any any -> $HOME_NET any (msg:" Alert: Large ICMP Payload - Possible Tunneling"; itype:8; dsize:>1000; sid:1000403; rev:2; classtype:bad-unknown; priority:2;)
+
+# HTTP data exfiltration
+alert tcp $HOME_NET any -> any $HTTP_PORTS (msg:" Alert: Large Outbound HTTP POST"; flow:to_server,established; content:"POST"; http_method; byte_test:4,>,50000,0,string,dec,relative; sid:1000404; rev:2; classtype:bad-unknown; priority:1;)
+
+# Base64 encoded data exfiltration
+alert tcp $HOME_NET any -> any $HTTP_PORTS (msg:" Alert: Base64 Encoded Data in POST"; flow:to_server,established; content:"POST"; http_method; content:"Content-Type|3a 20|application/x-www-form-urlencoded"; http_header; pcre:"/[A-Za-z0-9+\\/]{800,}/"; sid:1000405; rev:1; classtype:bad-unknown; priority:2;)
+
+# DNS TXT record exfiltration
+alert udp any any -> any 53 (msg:" Alert: Suspicious DNS TXT Query Pattern"; content:"|00 10|"; offset:12; threshold: type both, track by_src, count 20, seconds 60; sid:1000406; rev:1; classtype:bad-unknown; priority:1;)
+
+# FTP data exfiltration
+alert tcp $HOME_NET any -> any 80 (msg:" Alert: Large HTTP Upload Detected (>50MB)"; flow:to_server,established; stream_size:client,>,50000000; sid:1000408; rev:2; classtype:bad-unknown; priority:2;)
+
+# ========================
+# NETWORK ANOMALY DETECTION
+# ========================
+
+# Ping flood (ICMP flood attack)
+alert icmp any any -> $HOME_NET any (msg:" Alert: ICMP Flood Attack"; itype:8; threshold: type both, track by_dst, count 50, seconds 10; sid:1000501; rev:2; classtype:denial-of-service; priority:1;)
+
+# SYN flood detection
+alert tcp any any -> $HOME_NET any (msg:" Alert: SYN Flood Attack"; flags:S; flow:stateless; threshold: type both, track by_dst, count 100, seconds 5; sid:1000502; rev:2; classtype:denial-of-service; priority:1;)
+
+# UDP flood detection
+alert udp any any -> $HOME_NET any (msg:" Alert: UDP Flood Attack"; threshold: type both, track by_dst, count 100, seconds 5; sid:1000503; rev:1; classtype:denial-of-service; priority:1;)
+
+# Fragmented packet flood
+alert ip any any -> $HOME_NET any (msg:" Alert: Fragmented Packet Flood"; fragbits:M; threshold: type both, track by_dst, count 50, seconds 10; sid:1000504; rev:1; classtype:denial-of-service; priority:1;)
+
+# Land attack detection
+alert tcp any any -> $HOME_NET any (msg:" Alert: Land Attack Detected"; flags:S; flow:stateless; sameip; sid:1000505; rev:1; classtype:denial-of-service; priority:1;)
+
+# Slowloris attack pattern
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Possible Slowloris Attack"; flow:to_server,established; content:"GET"; http_method; threshold: type both, track by_src, count 50, seconds 300; sid:1000506; rev:1; classtype:denial-of-service; priority:2;)
+
+# ========================
+# PROTOCOL ANOMALY RULES
+# ========================
+
+# HTTP traffic on non-standard ports
+alert tcp any any -> $HOME_NET !$HTTP_PORTS (msg:" Alert: HTTP on Non-Standard Port"; flow:to_server,established; content:"GET "; depth:4; nocase; content:"HTTP/"; distance:1; within:10; sid:1000601; rev:3; classtype:protocol-command-decode; priority:3;)
+
+# SSH on non-standard port
+alert tcp any any -> $HOME_NET !22 (msg:" Alert: SSH on Non-Standard Port"; flow:to_server,established; content:"SSH-"; depth:4; offset:0; sid:1000602; rev:2; classtype:misc-activity; priority:3;)
+
+# Telnet usage detection
+alert tcp any any -> $HOME_NET 23 (msg:" Alert: Telnet Connection Detected - Insecure Protocol"; flow:to_server,established; sid:1000603; rev:1; classtype:policy-violation; priority:2;)
+
+# SMB on non-standard port
+alert tcp any any -> $HOME_NET !139,!445 (msg:" Alert: SMB on Non-Standard Port"; flow:to_server,established; content:"|ff|SMB"; depth:5; offset:4; sid:1000604; rev:1; classtype:protocol-command-decode; priority:3;)
+
+# RDP on non-standard port
+alert tcp any any -> $HOME_NET !3389 (msg:" Alert: RDP on Non-Standard Port"; flow:to_server,established; content:"|03 00|"; depth:2; sid:1000605; rev:1; classtype:protocol-command-decode; priority:3;)
+
+# FTP on non-standard port
+alert tcp any any -> $HOME_NET !21 (msg:" Alert: FTP on Non-Standard Port"; flow:to_server,established; content:"220"; depth:3; content:"FTP"; distance:0; within:50; sid:1000606; rev:1; classtype:protocol-command-decode; priority:3;)
+
+# ========================
+# POLICY VIOLATION RULES
+# ========================
+
+# P2P file sharing detection
+alert tcp any any -> $HOME_NET any (msg:" Alert: P2P BitTorrent Traffic"; flow:established; content:"BitTorrent protocol"; depth:20; sid:1000701; rev:2; classtype:policy-violation; priority:3;)
+
+# TOR network usage detection
+alert tcp any any -> $HOME_NET any (msg:" Alert: TOR Network Connection"; flow:to_server,established; content:".onion"; http_host; sid:1000702; rev:2; classtype:policy-violation; priority:2;)
+
+# Remote desktop access
+alert tcp any any -> $HOME_NET 3389 (msg:" Alert: Remote Desktop Connection"; flow:to_server,established; threshold: type limit, track by_src, count 1, seconds 300; sid:1000703; rev:1; classtype:policy-violation; priority:3;)
+
+# Anonymous proxy detection
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Anonymous Proxy Usage Detected"; flow:to_server,established; content:"X-Forwarded-For"; http_header; sid:1000704; rev:1; classtype:policy-violation; priority:3;)
+
+# VPN connection detection
+alert tcp $HOME_NET any -> any 443 (msg:" Alert: VPN Connection Detected via TLS"; flow:established; tls.sni; threshold: type threshold, track by_src, count 10, seconds 60; sid:1000705; rev:3; classtype:policy-violation; priority:3; pcre:"!/urban-vpn\\.com/";)
+
+# Discord bot token detection
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Discord Bot Token in Cleartext"; flow:to_server,established; content:"Authorization"; http_header; pcre:"/Bot\\s+[A-Za-z0-9_-]{24}\\.[A-Za-z0-9_-]{6}\\.[A-Za-z0-9_-]{27}/"; sid:1000706; rev:2; classtype:policy-violation; priority:1;)
+
+# ========================
+# ADVANCED THREAT DETECTION
+# ========================
+
+# Shellcode detection - NOP sled
+alert tcp any any -> $HOME_NET any (msg:" Alert: Possible Shellcode - NOP Sled"; flow:to_server,established; content:"|90 90 90 90 90 90 90 90 90 90|"; sid:1000801; rev:1; classtype:shellcode-detect; priority:1;)
+
+# Reverse shell attempts
+alert tcp $HOME_NET any -> any any (msg:" Alert: Possible Reverse Shell Connection"; flow:to_client,established; content:"/bin/sh"; nocase; sid:1000802; rev:1; classtype:trojan-activity; priority:1;)
+
+# Suspicious PowerShell execution
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Suspicious PowerShell Download Cradle"; flow:to_server,established; content:"/"; http_uri; pcre:"/powershell.*-e[nc].*[A-Za-z0-9+\\/=]{50,}/i"; sid:1000803; rev:1; classtype:trojan-activity; priority:1;)
+
+# Buffer overflow pattern
+alert tcp any any -> $HOME_NET any (msg:" Alert: Possible Buffer Overflow - Repeating Pattern"; flow:to_server,established; content:"|41 41 41 41 41 41 41 41 41 41 41 41|"; sid:1000804; rev:1; classtype:shellcode-detect; priority:1;)
+
+# Metasploit meterpreter detection
+alert tcp any any -> $HOME_NET any (msg:" Alert: Metasploit Meterpreter Traffic"; flow:established; content:"meterpreter"; nocase; sid:1000805; rev:1; classtype:trojan-activity; priority:1;)
+
+# Cobalt Strike beacon detection
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Possible Cobalt Strike Beacon"; flow:to_server,established; content:"User-Agent|3a|"; http_header; pcre:"/User-Agent\\:\\s*$/"; sid:1000806; rev:1; classtype:trojan-activity; priority:1;)
+
+# Windows command shell detection
+alert tcp $HOME_NET any -> any any (msg:" Alert: Possible Windows Command Shell Connection"; flow:to_client,established; content:"cmd.exe"; nocase; sid:1000807; rev:1; classtype:trojan-activity; priority:1;)
+
+# Privilege escalation attempt - Linux
+alert tcp any any -> $HOME_NET any (msg:" Alert: Possible Linux Privilege Escalation"; flow:to_server,established; content:"sudo"; nocase; content:"-s"; distance:0; within:10; sid:1000808; rev:1; classtype:attempted-admin; priority:1;)
+
+# Suspicious encoded PowerShell
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:" Alert: Encoded PowerShell Command"; flow:to_server,established; content:"powershell"; nocase; content:"-enc"; distance:0; within:50; sid:1000809; rev:1; classtype:trojan-activity; priority:1;)
+
+# Pass-the-Hash attack detection
+alert tcp any any -> $HOME_NET 445 (msg:" Alert: Possible Pass-the-Hash Attack"; flow:to_server,established; content:"|ff|SMB"; depth:5; offset:4; content:"|00 00 00 00|"; distance:0; within:50; sid:1000810; rev:1; classtype:attempted-admin; priority:1;)
+
+# ========================
+# RECONNAISSANCE DETECTION
+# ========================
+
+# Banner grabbing detection
+alert tcp any any -> $HOME_NET any (msg:" Alert: Banner Grabbing Attempt"; flow:to_server,established; content:"HEAD"; depth:4; threshold: type both, track by_src, count 10, seconds 30; sid:1000901; rev:1; classtype:attempted-recon; priority:2;)
+
+# Nmap OS fingerprinting
+alert tcp any any -> $HOME_NET any (msg:" Alert: Nmap OS Fingerprinting Detected"; flags:S; window:1024; threshold: type both, track by_src, count 5, seconds 10; sid:1000902; rev:1; classtype:attempted-recon; priority:2;)
+
+# SNMP enumeration
+alert udp any any -> $HOME_NET 161 (msg:" Alert: SNMP Enumeration Attempt"; content:"|30|"; depth:1; threshold: type both, track by_src, count 20, seconds 60; sid:1000903; rev:1; classtype:attempted-recon; priority:2;)
+
+# DNS zone transfer attempt
+alert tcp any any -> $HOME_NET 53 (msg:" Alert: DNS Zone Transfer Attempt"; flow:to_server,established; content:"|00 00 fc 00 01|"; offset:12; sid:1000904; rev:1; classtype:attempted-recon; priority:2;)
+
+# NetBIOS name query scan
+alert udp any any -> $HOME_NET 137 (msg:" Alert: NetBIOS Name Query Scan"; content:"|00 00 00 10 00 01|"; offset:2; threshold: type both, track by_src, count 20, seconds 30; sid:1000905; rev:1; classtype:attempted-recon; priority:2;)
+
+# ========================
+# PROJECT DEMONSTRATION RULES
+# ========================
+
+# Alert demo rule for project presentation
+alert tcp any any -> $HOME_NET any (msg:" PROJECT-DEMO: Custom Security Rule Triggered"; flow:established; content:"SIEM-IDS-PROJECT"; classtype:policy-violation; priority:3; sid:1000999; rev:2;)

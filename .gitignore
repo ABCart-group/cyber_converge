@@ -1,0 +1,116 @@
+# Cyber Converge .gitignore
+
+# Sensitive Configuration Files
+*.key
+*.pem
+*.crt
+*password*
+*secret*
+sasl_passwd
+sasl_passwd.db
+
+# Wazuh Sensitive Data
+/configs/wazuh/authd.pass
+/configs/wazuh/agent.key
+/configs/wazuh/*password*
+
+# Email Configuration (contains credentials)
+/configs/postfix/sasl_passwd
+/configs/postfix/sasl_passwd.db
+
+# Log Files
+*.log
+*.log.*
+/logs/
+eve.json
+eve.json.*
+/var/log/
+alerts.json
+alerts.json.*
+
+# Backup Files
+*.bak
+*.backup
+*.old
+*~
+
+# System Files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE and Editor Files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Temporary Files
+/tmp/
+/temp/
+*.tmp
+
+# Certificate Authorities (if generated locally)
+/configs/ssl/private/
+/configs/ssl/*.key
+
+# Database Files (if any)
+*.db
+*.sqlite
+*.sqlite3
+
+# Compiled Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual Environments
+venv/
+env/
+ENV/
+.venv
+
+# Package Files
+*.tar.gz
+*.zip
+*.rar
+
+# Documentation Build Files
+docs/_build/
+docs/.doctrees/
+
+# Testing Data
+/test-data/captures/
+/test-data/pcaps/
+
+# Large Binary Files
+*.pcap
+*.pcapng
+
+# OS-specific
+.Trash-*
+.nfs*
+
+# Wazuh Runtime Data (don't commit)
+/var/ossec/logs/
+/var/ossec/queue/
+/var/ossec/stats/
+/var/ossec/.process_list
+
+# Suricata Runtime Data
+/var/log/suricata/
+/var/run/suricata/
+
+# Node modules (if any web components added)
+node_modules/
+npm-debug.log*
+
+# Keep these files/directories
+!configs/wazuh/ossec.conf.example
+!configs/postfix/main.cf.example
+!docs/
+!scripts/
+!screenshots/
